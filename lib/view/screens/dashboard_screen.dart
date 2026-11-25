@@ -7,6 +7,7 @@ import 'package:security_manager/view/screens/auth/login_screen.dart';
 import 'package:security_manager/view/screens/event_entry_screen.dart';
 import 'package:security_manager/view/screens/event_screen.dart';
 import 'package:security_manager/view/screens/gate_pass_screen.dart';
+import 'package:security_manager/view/screens/notification_screen.dart';
 import 'package:security_manager/view/screens/setting_screen.dart';
 import 'package:security_manager/view/screens/visitor_screen.dart';
 import 'package:security_manager/view/widgets/app_shimmer_loader.dart';
@@ -15,6 +16,7 @@ import 'package:security_manager/view/widgets/live_telecast_widget.dart';
 import 'package:security_manager/view/widgets/security_modules_widget.dart';
 import 'package:security_manager/view_models/auth_controller.dart';
 import 'package:security_manager/view_models/dashboard_controller.dart';
+import 'package:security_manager/view_models/notification_controller.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -59,6 +61,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final DashboardController controller = Get.put(DashboardController());
+    final NotificationController notificationController = Get.put(NotificationController());
 
     return Obx(() {
       if (controller.dashboardData.value == null) {
@@ -115,7 +118,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                         const SizedBox(height: 24),
                         ElevatedButton.icon(
-                          onPressed: () => controller.fetchDashboardData(),
+                          onPressed: () {
+                            controller.fetchDashboardData();
+                            notificationController.fetchNotifications();
+                          },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF16A34A),
                             foregroundColor: Colors.white,
@@ -168,6 +174,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
               letterSpacing: 1.0,
             ),
           ),
+          actions: [
+            Obx(() {
+              final unread = notificationController.unreadCount;
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.notifications_outlined, color: Color(0xFF0F172A), size: 24),
+                    onPressed: () {
+                      Get.to(() => const NotificationScreen());
+                    },
+                    tooltip: 'Notifications',
+                  ),
+                  if (unread > 0)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFDC2626),
+                          shape: BoxShape.circle,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
+                        child: Text(
+                          unread > 99 ? '99+' : '$unread',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            }),
+            const SizedBox(width: 4),
+          ],
           scrolledUnderElevation: 0,
           backgroundColor: App.appBarBackgroundColor,
           elevation: 0,
@@ -185,7 +234,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           child: SafeArea(
             child: RefreshIndicator(
-              onRefresh: () => controller.fetchDashboardData(isUserRefresh: true),
+              onRefresh: () async {
+                await controller.fetchDashboardData(isUserRefresh: true);
+                await notificationController.fetchNotifications(isRefresh: true);
+              },
               color: Colors.tealAccent.shade700,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -626,6 +678,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onTap: () {
                         Navigator.pop(context);
                         Get.to(() => const EventEntryScreen());
+                      },
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.notifications_rounded,
+                      title: 'Notifications',
+                      iconColor: const Color(0xFF0284C7),
+                      textColor: const Color(0xFF0F172A),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Get.to(() => const NotificationScreen());
                       },
                     ),
                     _buildDrawerItem(

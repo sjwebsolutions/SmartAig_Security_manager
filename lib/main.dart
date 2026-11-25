@@ -5,7 +5,7 @@ import 'package:security_manager/view/screens/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Prevent screenshots and screen recording across the app
   await ScreenProtector.preventScreenshotOn();
   await ScreenProtector.protectDataLeakageWithBlur();

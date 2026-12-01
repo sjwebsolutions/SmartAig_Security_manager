@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:security_manager/api_service/push_notification_service.dart';
 import 'package:security_manager/utils.dart';
 import 'package:security_manager/view/screens/auth/login_screen.dart';
 import 'package:security_manager/view/screens/main_screen.dart';
@@ -44,12 +45,20 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   void _startTimer() {
-    Timer(const Duration(seconds: 4), () async {
-      String? token = await TokenManager.getToken();
-      if (token != null && token.isNotEmpty) {
-        AuthController.authToken = token;
-        Get.offAll(() => const MainScreen());
-      } else {
+    Timer(const Duration(seconds: 3), () async {
+      try {
+        String? token = await TokenManager.getToken();
+        if (token != null && token.isNotEmpty) {
+          AuthController.authToken = token;
+          PushNotificationService().updateFcmToken().catchError((e) {
+            debugPrint('FCM token update error in splash: $e');
+          });
+          Get.offAll(() => const MainScreen());
+        } else {
+          Get.offAll(() => const LoginScreen());
+        }
+      } catch (e) {
+        debugPrint('Splash navigation error: $e');
         Get.offAll(() => const LoginScreen());
       }
     });

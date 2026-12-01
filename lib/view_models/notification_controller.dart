@@ -13,8 +13,24 @@ class NotificationController extends GetxController {
   final RxList<NotificationModel> notificationsList = <NotificationModel>[].obs;
   final Rxn<NotificationPagination> pagination = Rxn<NotificationPagination>();
   final RxInt retentionDays = 7.obs;
+  final RxInt extraUnreadBadgeCount = 0.obs;
+  final RxBool isNotificationsSeen = false.obs;
 
-  int get unreadCount => notificationsList.where((n) => !n.isRead).length;
+  int get unreadCount {
+    if (isNotificationsSeen.value) return 0;
+    int apiUnread = notificationsList.where((n) => !n.isRead).length;
+    return apiUnread + extraUnreadBadgeCount.value;
+  }
+
+  void incrementUnreadCount() {
+    isNotificationsSeen.value = false;
+    extraUnreadBadgeCount.value++;
+  }
+
+  void markNotificationsAsSeen() {
+    isNotificationsSeen.value = true;
+    extraUnreadBadgeCount.value = 0;
+  }
 
   @override
   void onInit() {
@@ -52,6 +68,11 @@ class NotificationController extends GetxController {
         pagination.value = response.data!.pagination;
         retentionDays.value = response.data!.retentionDays;
         hasError.value = false;
+
+        int unreadFromApi = notificationsList.where((n) => !n.isRead).length;
+        if (unreadFromApi > 0) {
+          isNotificationsSeen.value = false;
+        }
       } else {
         if (notificationsList.isEmpty) {
           hasError.value = true;

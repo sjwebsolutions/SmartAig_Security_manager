@@ -16,7 +16,10 @@ import 'package:security_manager/view/widgets/live_telecast_widget.dart';
 import 'package:security_manager/view/widgets/security_modules_widget.dart';
 import 'package:security_manager/view_models/auth_controller.dart';
 import 'package:security_manager/view_models/dashboard_controller.dart';
+import 'package:security_manager/view_models/event_entry_controller.dart';
+import 'package:security_manager/view_models/gate_pass_controller.dart';
 import 'package:security_manager/view_models/notification_controller.dart';
+import 'package:security_manager/view_models/visitor_controller.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -183,6 +186,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   IconButton(
                     icon: const Icon(Icons.notifications_outlined, color: Color(0xFF0F172A), size: 24),
                     onPressed: () {
+                      notificationController.markNotificationsAsSeen();
                       Get.to(() => const NotificationScreen());
                     },
                     tooltip: 'Notifications',
@@ -640,46 +644,66 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Navigator.pop(context);
                       },
                     ),
-                    _buildDrawerItem(
-                      icon: Icons.vpn_key_rounded,
-                      title: 'Gate Pass',
-                      iconColor: const Color(0xFF0284C7),
-                      textColor: const Color(0xFF0F172A),
-                      onTap: () {
-                        Navigator.pop(context);
-                        Get.to(() => const GatePassScreen());
-                      },
-                    ),
-                    _buildDrawerItem(
-                      icon: Icons.people_alt_rounded,
-                      title: 'Visitors',
-                      iconColor: const Color(0xFFEA580C),
-                      textColor: const Color(0xFF0F172A),
-                      onTap: () {
-                        Navigator.pop(context);
-                        Get.to(() => const VisitorScreen());
-                      },
-                    ),
-                    _buildDrawerItem(
-                      icon: Icons.event_rounded,
-                      title: 'Events',
-                      iconColor: const Color(0xFF8B5CF6),
-                      textColor: const Color(0xFF0F172A),
-                      onTap: () {
-                        Navigator.pop(context);
-                        Get.to(() => const EventScreen());
-                      },
-                    ),
-                    _buildDrawerItem(
-                      icon: Icons.event_note_rounded,
-                      title: 'Event Entry',
-                      iconColor: const Color(0xFFEC4899),
-                      textColor: const Color(0xFF0F172A),
-                      onTap: () {
-                        Navigator.pop(context);
-                        Get.to(() => const EventEntryScreen());
-                      },
-                    ),
+                    Obx(() {
+                      final gatePassController = Get.put(GatePassController());
+                      final count = gatePassController.totalGatePassCount;
+                      return _buildDrawerItem(
+                        icon: Icons.vpn_key_rounded,
+                        title: 'Gate Pass',
+                        iconColor: const Color(0xFF0284C7),
+                        textColor: const Color(0xFF0F172A),
+                        badgeCount: count,
+                        onTap: () {
+                          Navigator.pop(context);
+                          Get.to(() => const GatePassScreen());
+                        },
+                      );
+                    }),
+                    Obx(() {
+                      final visitorController = Get.put(VisitorController());
+                      final count = visitorController.totalVisitorCount;
+                      return _buildDrawerItem(
+                        icon: Icons.people_alt_rounded,
+                        title: 'Visitors',
+                        iconColor: const Color(0xFFEA580C),
+                        textColor: const Color(0xFF0F172A),
+                        badgeCount: count,
+                        onTap: () {
+                          Navigator.pop(context);
+                          Get.to(() => const VisitorScreen());
+                        },
+                      );
+                    }),
+                    Obx(() {
+                      final eventEntryController = Get.put(EventEntryController());
+                      final count = eventEntryController.totalEventCount;
+                      return _buildDrawerItem(
+                        icon: Icons.event_rounded,
+                        title: 'Events',
+                        iconColor: const Color(0xFF8B5CF6),
+                        textColor: const Color(0xFF0F172A),
+                        badgeCount: count,
+                        onTap: () {
+                          Navigator.pop(context);
+                          Get.to(() => const EventScreen());
+                        },
+                      );
+                    }),
+                    Obx(() {
+                      final eventEntryController = Get.put(EventEntryController());
+                      final count = eventEntryController.totalEventCount;
+                      return _buildDrawerItem(
+                        icon: Icons.event_note_rounded,
+                        title: 'Event Entry',
+                        iconColor: const Color(0xFFEC4899),
+                        textColor: const Color(0xFF0F172A),
+                        badgeCount: count,
+                        onTap: () {
+                          Navigator.pop(context);
+                          Get.to(() => const EventEntryScreen());
+                        },
+                      );
+                    }),
                     _buildDrawerItem(
                       icon: Icons.notifications_rounded,
                       title: 'Notifications',
@@ -737,6 +761,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required VoidCallback onTap,
     Color iconColor = const Color(0xFF0284C7),
     Color textColor = const Color(0xFF0F172A),
+    int badgeCount = 0,
   }) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 5.0),
@@ -783,11 +808,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                 ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: textColor.withValues(alpha: 0.3),
-                  size: 14,
-                ),
+                if (badgeCount > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      badgeCount > 99 ? '99+' : '$badgeCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  )
+                else
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: textColor.withValues(alpha: 0.3),
+                    size: 14,
+                  ),
               ],
             ),
           ),

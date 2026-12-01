@@ -13,6 +13,7 @@ import 'package:security_manager/models/support_model.dart';
 import 'package:security_manager/models/policy_model.dart';
 import 'package:security_manager/utils.dart';
 import 'package:security_manager/view_models/auth_controller.dart';
+import 'package:security_manager/view_models/notification_controller.dart';
 import 'package:security_manager/view/screens/auth/login_screen.dart';
 import 'package:security_manager/view/screens/qr_scanner_screen.dart';
 
@@ -517,6 +518,15 @@ class DashboardController extends GetxController {
               .where((e) => e.liveTelecast != null && e.liveTelecast!.isLive == true)
               .toList();
           liveEvents.assignAll(liveList);
+        }
+      } catch (_) {}
+
+      // Refresh Notifications unread badge count for AppBar
+      try {
+        if (Get.isRegistered<NotificationController>()) {
+          Get.find<NotificationController>().fetchNotifications(isRefresh: true);
+        } else {
+          Get.put(NotificationController()).fetchNotifications(isRefresh: true);
         }
       } catch (_) {}
     } catch (e) {

@@ -6,6 +6,7 @@ import 'package:security_manager/models/visitor_model.dart';
 import 'package:security_manager/utils.dart';
 import 'package:security_manager/view/screens/visitor_check_in_screen.dart';
 import 'package:security_manager/view_models/auth_controller.dart';
+import 'package:security_manager/view_models/dashboard_controller.dart';
 
 class VisitorController extends GetxController {
   final VisitorService _service = VisitorService();
@@ -18,6 +19,17 @@ class VisitorController extends GetxController {
 
   // Data
   final RxList<Visitor> visitors = <Visitor>[].obs;
+
+  int get totalVisitorCount {
+    if (visitors.isNotEmpty) return visitors.length;
+    if (Get.isRegistered<DashboardController>()) {
+      final dash = Get.find<DashboardController>().dashboardData.value;
+      if (dash != null && dash.statistics != null && dash.statistics!.totalToday > 0) {
+        return dash.statistics!.totalToday;
+      }
+    }
+    return 0;
+  }
 
   // Form Controllers
   final nameController = TextEditingController();

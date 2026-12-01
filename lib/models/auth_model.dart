@@ -44,6 +44,7 @@ class OtpVerifyRequestModel {
   final String deviceUuid;
   final String deviceName;
   final String deviceOs;
+  final String? fcmToken;
 
   OtpVerifyRequestModel({
     required this.whatsappNumber,
@@ -51,6 +52,7 @@ class OtpVerifyRequestModel {
     required this.deviceUuid,
     required this.deviceName,
     required this.deviceOs,
+    this.fcmToken,
   });
 
   Map<String, dynamic> toJson() {
@@ -60,6 +62,9 @@ class OtpVerifyRequestModel {
       'device_uuid': deviceUuid,
       'device_name': deviceName,
       'device_os': deviceOs,
+      if (fcmToken != null && fcmToken!.isNotEmpty) 'fcm_token': fcmToken,
+      if (fcmToken != null && fcmToken!.isNotEmpty) 'device_token': fcmToken,
+      if (fcmToken != null && fcmToken!.isNotEmpty) 'push_token': fcmToken,
     };
   }
 }

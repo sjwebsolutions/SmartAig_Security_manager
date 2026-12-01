@@ -22,6 +22,13 @@ class EventEntryController extends GetxController {
   final RxnInt selectedPassEventId = RxnInt();
   final RxBool isUpdatingStatus = false.obs;
 
+  int get totalEventCount {
+    if (activeEvents.isNotEmpty) return activeEvents.length;
+    if (totalPassesCount.value > 0) return totalPassesCount.value;
+    if (passApplications.isNotEmpty) return passApplications.length;
+    return 0;
+  }
+
   @override
   void onInit() {
     super.onInit();

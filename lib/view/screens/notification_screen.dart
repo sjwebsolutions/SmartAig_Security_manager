@@ -11,6 +11,9 @@ class NotificationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final NotificationController controller = Get.put(NotificationController());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.markNotificationsAsSeen();
+    });
 
     return Scaffold(
       appBar: AppBar(

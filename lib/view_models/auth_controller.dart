@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:security_manager/api_service/auth_service.dart';
+import 'package:security_manager/api_service/push_notification_service.dart';
 import 'package:security_manager/models/auth_model.dart';
 import 'package:security_manager/utils.dart';
 
@@ -179,12 +180,18 @@ class AuthController extends GetxController {
         deviceOs = 'Web';
       }
 
+      String? fcmToken;
+      try {
+        fcmToken = await PushNotificationService().getFcmToken();
+      } catch (_) {}
+
       final request = OtpVerifyRequestModel(
         whatsappNumber: whatsappNumber,
         otpCode: code,
         deviceUuid: deviceUuid,
         deviceName: deviceName,
         deviceOs: deviceOs,
+        fcmToken: fcmToken,
       );
 
       debugPrint('--- OTP Verification Request Sent ---');
@@ -218,6 +225,10 @@ class AuthController extends GetxController {
         authToken = response.data?.token ?? '';
         if (authToken.isNotEmpty) {
           await TokenManager.saveToken(authToken);
+          int? schoolId = response.data?.gatekeeper?.schoolId;
+          int? gatekeeperId = response.data?.gatekeeper?.id;
+          PushNotificationService().subscribeToTopics(schoolId, gatekeeperId);
+          PushNotificationService().updateFcmToken();
         }
         App.showSnackBar(
           title: 'Success',

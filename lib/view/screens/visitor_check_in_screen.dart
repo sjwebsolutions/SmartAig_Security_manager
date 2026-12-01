@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
+import 'package:security_manager/api_service/push_notification_service.dart';
 import 'package:security_manager/utils.dart';
 import 'package:security_manager/view_models/visitor_controller.dart';
 
@@ -144,7 +145,7 @@ class _VisitorCheckInScreenState extends State<VisitorCheckInScreen> with Widget
                   _buildTextField(
                     controller: controller.mobileController,
                     label: 'Mobile Number * (10 Digits)',
-                    hint: '9876543210',
+                    hint: 'Enter 10 digit mobile number',
                     prefixWidget: const Icon(Icons.phone_android_rounded, color: Color(0xFF0284C7), size: 20),
                     keyboardType: TextInputType.phone,
                     maxLength: 10,
@@ -152,11 +153,6 @@ class _VisitorCheckInScreenState extends State<VisitorCheckInScreen> with Widget
                       FilteringTextInputFormatter.digitsOnly,
                       LengthLimitingTextInputFormatter(10),
                     ],
-                    onChanged: (val) {
-                      if (controller.isSameAsMobile.value) {
-                        controller.whatsappController.text = val;
-                      }
-                    },
                   ),
                   const SizedBox(height: 10),
 
@@ -197,11 +193,20 @@ class _VisitorCheckInScreenState extends State<VisitorCheckInScreen> with Widget
                   _buildTextField(
                     controller: controller.whatsappController,
                     label: 'WhatsApp Number * (10 Digits)',
-                    hint: '9876543210',
-                    prefixWidget: const FaIcon(
-                      FontAwesomeIcons.whatsapp,
-                      color: Color(0xFF25D366),
-                      size: 20,
+                    hint: 'Enter 10 digit WhatsApp number',
+                    prefixWidget: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF25D366),
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: const FaIcon(
+                        FontAwesomeIcons.whatsapp,
+                        color: Colors.white,
+                        size: 14,
+                      ),
                     ),
                     keyboardType: TextInputType.phone,
                     maxLength: 10,
@@ -242,12 +247,13 @@ class _VisitorCheckInScreenState extends State<VisitorCheckInScreen> with Widget
                           ? null
                           : () async {
                               FocusScope.of(context).unfocus();
+                              final visitorName = controller.nameController.text.trim();
                               final success = await controller.createVisitor();
                               if (success) {
                                 Get.back();
-                                App.showSnackBar(
-                                  title: 'Success',
-                                  message: 'Visitor check-in entry created successfully.',
+                                PushNotificationService().showLocalNotification(
+                                  title: 'Visitor Check-In Successful',
+                                  body: 'Visitor entry for ${visitorName.isNotEmpty ? visitorName : 'visitor'} has been created successfully.',
                                 );
                               }
                             },
@@ -435,7 +441,11 @@ class _VisitorCheckInScreenState extends State<VisitorCheckInScreen> with Widget
             counterText: '',
             hintText: hint,
             hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 13.5),
-            prefixIcon: prefixWidget,
+            prefixIcon: SizedBox(
+              width: 40,
+              height: 40,
+              child: Center(child: prefixWidget),
+            ),
             prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
             filled: true,
             fillColor: Colors.white,

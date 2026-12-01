@@ -5,6 +5,9 @@ import 'package:security_manager/view/screens/event_screen.dart';
 import 'package:security_manager/view/screens/gate_pass_screen.dart';
 import 'package:security_manager/view/screens/student_attendance_screen.dart';
 import 'package:security_manager/view/screens/visitor_screen.dart';
+import 'package:security_manager/view_models/event_entry_controller.dart';
+import 'package:security_manager/view_models/gate_pass_controller.dart';
+import 'package:security_manager/view_models/visitor_controller.dart';
 
 class SecurityModulesWidget extends StatelessWidget {
   const SecurityModulesWidget({super.key});
@@ -71,22 +74,32 @@ class SecurityModulesWidget extends StatelessWidget {
                 mainAxisSpacing: 10,
                 childAspectRatio: aspectRatio,
                 children: [
-                  _buildModuleItem(
-                    title: 'Gate Pass',
-                    icon: Icons.vpn_key_rounded,
-                    color: const Color(0xFF0284C7),
-                    onTap: () {
-                      Get.to(() => const GatePassScreen());
-                    },
-                  ),
-                  _buildModuleItem(
-                    title: 'Visitors',
-                    icon: Icons.people_alt_rounded,
-                    color: const Color(0xFFEA580C),
-                    onTap: () {
-                      Get.to(() => const VisitorScreen());
-                    },
-                  ),
+                  Obx(() {
+                    final gatePassController = Get.put(GatePassController());
+                    final count = gatePassController.totalGatePassCount;
+                    return _buildModuleItem(
+                      title: 'Gate Pass',
+                      icon: Icons.vpn_key_rounded,
+                      color: const Color(0xFF0284C7),
+                      badgeCount: count,
+                      onTap: () {
+                        Get.to(() => const GatePassScreen());
+                      },
+                    );
+                  }),
+                  Obx(() {
+                    final visitorController = Get.put(VisitorController());
+                    final count = visitorController.totalVisitorCount;
+                    return _buildModuleItem(
+                      title: 'Visitors',
+                      icon: Icons.people_alt_rounded,
+                      color: const Color(0xFFEA580C),
+                      badgeCount: count,
+                      onTap: () {
+                        Get.to(() => const VisitorScreen());
+                      },
+                    );
+                  }),
                   _buildModuleItem(
                     title: 'Student Attendance',
                     icon: Icons.how_to_reg_rounded,
@@ -103,14 +116,19 @@ class SecurityModulesWidget extends StatelessWidget {
                       Get.to(() => const EventScreen());
                     },
                   ),
-                  _buildModuleItem(
-                    title: 'Event Entry',
-                    icon: Icons.event_note_rounded,
-                    color: const Color(0xFFEC4899),
-                    onTap: () {
-                      Get.to(() => const EventEntryScreen());
-                    },
-                  ),
+                  Obx(() {
+                    final eventEntryController = Get.put(EventEntryController());
+                    final count = eventEntryController.totalEventCount;
+                    return _buildModuleItem(
+                      title: 'Event Entry',
+                      icon: Icons.event_note_rounded,
+                      color: const Color(0xFFEC4899),
+                      badgeCount: count,
+                      onTap: () {
+                        Get.to(() => const EventEntryScreen());
+                      },
+                    );
+                  }),
                 ],
               );
             },
@@ -125,53 +143,93 @@ class SecurityModulesWidget extends StatelessWidget {
     required IconData icon,
     required Color color,
     required VoidCallback onTap,
+    int badgeCount = 0,
   }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: color.withValues(alpha: 0.25),
-            width: 1.1,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: double.infinity,
+            height: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: color.withValues(alpha: 0.25),
+                width: 1.1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.05),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: color, size: 18),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF1E293B),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
+                ),
+              ],
+            ),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.16),
-                shape: BoxShape.circle,
+          if (badgeCount > 0)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFEF4444).withValues(alpha: 0.4),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                constraints: const BoxConstraints(
+                  minWidth: 18,
+                  minHeight: 18,
+                ),
+                child: Text(
+                  badgeCount > 99 ? '99+' : '$badgeCount',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
-              child: Icon(icon, color: color, size: 18),
             ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFF1E293B),
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                height: 1.1,
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }

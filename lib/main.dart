@@ -1,16 +1,31 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:screen_protector/screen_protector.dart';
+import 'package:security_manager/api_service/push_notification_service.dart';
 import 'package:security_manager/view/screens/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Prevent screenshots and screen recording across the app
-  await ScreenProtector.preventScreenshotOn();
-  await ScreenProtector.protectDataLeakageWithBlur();
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase initializeApp error: $e');
+  }
+
+  try {
+    await ScreenProtector.preventScreenshotOn();
+  } catch (e) {
+    debugPrint('ScreenProtector error: $e');
+  }
 
   runApp(const MyApp());
+
+  // Initialize Push Notifications asynchronously after UI render
+  PushNotificationService().initialize().catchError((e) {
+    debugPrint('PushNotificationService initialization error: $e');
+  });
 }
 
 class MyApp extends StatelessWidget {

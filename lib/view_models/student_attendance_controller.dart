@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:security_manager/api_service/push_notification_service.dart';
 import 'package:security_manager/api_service/student_attendance_service.dart';
 import 'package:security_manager/models/student_attendance_model.dart';
 import 'package:security_manager/utils.dart';
@@ -123,17 +124,30 @@ class StudentAttendanceController extends GetxController {
       lastScanResponse.value = response;
 
       if (response.success) {
+        String studentName = response.data?.student?.studentName ?? '';
+        String title = response.alreadyMarked
+            ? 'Attendance Already Marked'
+            : 'Student Attendance Marked';
+        String notifBody = studentName.isNotEmpty
+            ? '$studentName - ${response.message}'
+            : response.message;
+
+        PushNotificationService().showLocalNotification(
+          title: title,
+          body: notifBody,
+        );
+
         if (response.alreadyMarked) {
           App.showSnackBar(
             title: 'Already Marked',
             message: response.message,
-            isWarning: true, // Orange snackbar for already marked
+            isWarning: true,
           );
         } else {
           App.showSnackBar(
             title: 'Attendance Marked',
             message: response.message,
-            isError: false, // Green snackbar for success
+            isError: false,
           );
         }
         // Refresh stats

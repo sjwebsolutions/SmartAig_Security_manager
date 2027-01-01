@@ -617,6 +617,11 @@ class DashboardController extends GetxController {
     attendanceStatus.value = '';
     clockInDateTime.value = null;
     dashboardData.value = null;
+    try {
+      if (Get.isRegistered<AuthController>()) {
+        Get.find<AuthController>().clearFields();
+      }
+    } catch (_) {}
     App.showSnackBar(
       title: 'Success',
       message: 'You have been logged out successfully',

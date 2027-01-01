@@ -5,12 +5,27 @@ import 'package:security_manager/utils.dart';
 import 'package:security_manager/view_models/auth_controller.dart';
 import 'manual_login_screen.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  late final AuthController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>()
+        : Get.put(AuthController());
+    controller.clearFields();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final AuthController controller = Get.put(AuthController());
 
     return Scaffold(
       backgroundColor: App.screenBackgroundColor.first,

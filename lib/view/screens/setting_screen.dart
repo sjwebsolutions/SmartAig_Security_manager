@@ -94,6 +94,11 @@ class _SettingScreenState extends State<SettingScreen> {
   void _performLogout() async {
     AuthController.authToken = '';
     await TokenManager.clearToken();
+    try {
+      if (Get.isRegistered<AuthController>()) {
+        Get.find<AuthController>().clearFields();
+      }
+    } catch (_) {}
     App.showSnackBar(
       title: 'Success',
       message: 'You have been logged out successfully',

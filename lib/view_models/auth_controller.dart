@@ -20,6 +20,17 @@ class AuthController extends GetxController {
   final RxBool isLoading = false.obs;
 
   @override
+  void onInit() {
+    super.onInit();
+    clearFields();
+  }
+
+  void clearFields() {
+    whatsappController.clear();
+    otpController.clear();
+  }
+
+  @override
   void onClose() {
     whatsappController.dispose();
     otpController.dispose();

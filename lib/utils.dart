@@ -51,18 +51,40 @@ class App {
 class TokenManager {
   static const String _tokenKey = 'auth_token';
 
-  static Future<void> saveToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tokenKey, token);
+  static Future<bool> saveToken(String token) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final success = await prefs.setString(_tokenKey, token);
+      debugPrint('[TokenManager] Saved token to storage (Success: $success): "$token"');
+      return success;
+    } catch (e) {
+      debugPrint('[TokenManager ERROR] Failed to save token: $e');
+      return false;
+    }
   }
 
   static Future<String?> getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_tokenKey);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload(); // Reload from native storage on iOS/Android
+      final token = prefs.getString(_tokenKey);
+      debugPrint('[TokenManager] Retrieved token from storage: "$token"');
+      return token;
+    } catch (e) {
+      debugPrint('[TokenManager ERROR] Failed to retrieve token: $e');
+      return null;
+    }
   }
 
-  static Future<void> clearToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_tokenKey);
+  static Future<bool> clearToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final success = await prefs.remove(_tokenKey);
+      debugPrint('[TokenManager] Cleared token from storage (Success: $success)');
+      return success;
+    } catch (e) {
+      debugPrint('[TokenManager ERROR] Failed to clear token: $e');
+      return false;
+    }
   }
 }

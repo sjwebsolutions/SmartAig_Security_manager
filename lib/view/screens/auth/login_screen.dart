@@ -171,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Icons.phone_android_rounded,
                                 color: Color(0xFF0284C7),
                               ),
-                              hintText: 'e.g. 1234567890',
+                              hintText: 'Enter 10-digit mobile number',
                               hintStyle: const TextStyle(
                                 color: Color(0xFF94A3B8),
                               ),

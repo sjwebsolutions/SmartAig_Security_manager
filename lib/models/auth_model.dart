@@ -156,7 +156,7 @@ class AuthData {
     this.gatekeeper,
   });
 
-  factory AuthData.fromJson(Map<String, dynamic> json) {
+  factory AuthData.fromJson(Map<String, dynamic> json, [Map<String, dynamic>? rootJson]) {
     Map<String, dynamic>? gkMap;
     if (json['gatekeeper'] is Map<String, dynamic>) {
       gkMap = json['gatekeeper'] as Map<String, dynamic>;
@@ -164,17 +164,25 @@ class AuthData {
       gkMap = json['user'] as Map<String, dynamic>;
     } else if (json['gate_keeper'] is Map<String, dynamic>) {
       gkMap = json['gate_keeper'] as Map<String, dynamic>;
+    } else if (rootJson != null && rootJson['gatekeeper'] is Map<String, dynamic>) {
+      gkMap = rootJson['gatekeeper'] as Map<String, dynamic>;
+    } else if (rootJson != null && rootJson['user'] is Map<String, dynamic>) {
+      gkMap = rootJson['user'] as Map<String, dynamic>;
     }
 
     String tok = json['token']?.toString() ??
         json['access_token']?.toString() ??
         json['bearer_token']?.toString() ??
+        rootJson?['token']?.toString() ??
+        rootJson?['access_token']?.toString() ??
+        rootJson?['bearer_token']?.toString() ??
         '';
 
     String session = json['active_session']?.toString() ??
         json['session']?.toString() ??
         json['academic_session']?.toString() ??
         json['active_academic_session']?.toString() ??
+        rootJson?['active_session']?.toString() ??
         '';
 
     return AuthData(
@@ -204,8 +212,8 @@ class OtpVerifyResponseModel {
 
     AuthData? authData;
     if (json['data'] is Map<String, dynamic>) {
-      authData = AuthData.fromJson(json['data'] as Map<String, dynamic>);
-    } else if (json['token'] != null || json['access_token'] != null) {
+      authData = AuthData.fromJson(json['data'] as Map<String, dynamic>, json);
+    } else {
       authData = AuthData.fromJson(json);
     }
 

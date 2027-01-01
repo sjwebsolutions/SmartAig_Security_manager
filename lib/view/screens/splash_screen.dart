@@ -48,17 +48,21 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     Timer(const Duration(seconds: 3), () async {
       try {
         String? token = await TokenManager.getToken();
-        if (token != null && token.isNotEmpty) {
-          AuthController.authToken = token;
+        debugPrint('================ [SPLASH AUTO-LOGIN CHECK] ================');
+        debugPrint('Saved Token: "$token"');
+        debugPrint('===========================================================');
+        if (token != null && token.trim().isNotEmpty) {
+          AuthController.authToken = token.trim();
           PushNotificationService().updateFcmToken().catchError((e) {
             debugPrint('FCM token update error in splash: $e');
           });
           Get.offAll(() => const MainScreen());
         } else {
+          debugPrint('[SPLASH AUTO-LOGIN] No saved token -> Redirecting to LoginScreen');
           Get.offAll(() => const LoginScreen());
         }
       } catch (e) {
-        debugPrint('Splash navigation error: $e');
+        debugPrint('[SPLASH AUTO-LOGIN ERROR] $e -> Redirecting to LoginScreen');
         Get.offAll(() => const LoginScreen());
       }
     });

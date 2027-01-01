@@ -442,25 +442,20 @@ class DashboardController extends GetxController {
 
   Future<void> fetchDashboardData({bool isUserRefresh = false}) async {
     String token = AuthController.authToken;
-    if (token.isEmpty) {
+    if (token.trim().isEmpty) {
       final savedToken = await TokenManager.getToken();
-      if (savedToken != null && savedToken.isNotEmpty) {
-        token = savedToken;
-        AuthController.authToken = savedToken;
+      if (savedToken != null && savedToken.trim().isNotEmpty) {
+        token = savedToken.trim();
+        AuthController.authToken = token;
       }
     }
 
-    if (token.isEmpty) {
+    if (token.trim().isEmpty) {
       isLoading.value = false;
       if (dashboardData.value == null) {
         hasError.value = true;
       }
-      App.showSnackBar(
-        title: 'Session Expired',
-        message: 'Please login again to continue.',
-        isError: true,
-      );
-      logout();
+      debugPrint('[DASHBOARD_CONTROLLER] Token not available yet. Skipping fetchDashboardData without forcing logout.');
       return;
     }
 

@@ -64,7 +64,9 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
   void _verifyOtp() {
     final otp = _otpController.text.trim();
+    debugPrint('[VERIFY_OTP_SCREEN] User submitted OTP: "$otp" (Length: ${otp.length}) for number: "${widget.whatsappNumber}"');
     if (otp.length != 6) {
+      debugPrint('[VERIFY_OTP_SCREEN ERROR] OTP length is ${otp.length}, expected 6');
       App.showSnackBar(
         title: 'Invalid OTP',
         message: 'Please enter the complete 6-digit OTP code.',

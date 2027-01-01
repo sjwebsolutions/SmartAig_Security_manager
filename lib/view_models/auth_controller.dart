@@ -56,21 +56,19 @@ class AuthController extends GetxController {
       String deviceOs = 'Unknown';
 
       try {
-        deviceName = Platform.localHostname;
-        if (Platform.isAndroid) {
-          deviceOs = 'Android';
-        } else if (Platform.isIOS) {
+        if (Platform.isIOS) {
           deviceOs = 'iOS';
-        } else if (Platform.isWindows) {
-          deviceOs = 'Windows';
-        } else if (Platform.isMacOS) {
-          deviceOs = 'macOS';
-        } else if (Platform.isLinux) {
-          deviceOs = 'Linux';
+          deviceName = 'iPhone';
+        } else if (Platform.isAndroid) {
+          deviceOs = 'Android';
+          deviceName = 'Android Device';
+        } else {
+          deviceOs = Platform.operatingSystem;
+          deviceName = Platform.localHostname;
         }
       } catch (_) {
-        deviceName = 'Web Client';
-        deviceOs = 'Web';
+        deviceName = 'Mobile App';
+        deviceOs = 'Mobile';
       }
 
       final request = OtpRequestModel(
@@ -80,15 +78,15 @@ class AuthController extends GetxController {
         deviceOs: deviceOs,
       );
 
-      debugPrint('--- OTP Request Sent ---');
-      debugPrint('Request Body: ${jsonEncode(request.toJson())}');
+      debugPrint('--- OTP Request Initiated ---');
+      debugPrint('Payload: ${jsonEncode(request.toJson())}');
 
       final response = await _authService.requestOtp(request);
 
-      debugPrint('--- OTP Request Response ---');
-      debugPrint('Response Status: ${response.success}');
-      debugPrint('Response Message: ${response.message}');
-      debugPrint('-----------------------------');
+      debugPrint('--- OTP Request Response Received ---');
+      debugPrint('Success: ${response.success}');
+      debugPrint('Message: ${response.message}');
+      debugPrint('-------------------------------------');
 
       if (response.success) {
         App.showSnackBar(
@@ -106,6 +104,7 @@ class AuthController extends GetxController {
         );
       }
     } catch (e) {
+      debugPrint('[AUTH_CONTROLLER: SEND_OTP ERROR] $e');
       App.showSnackBar(
         title: 'Error',
         message: e.toString().replaceAll('Exception: ', ''),
@@ -164,27 +163,29 @@ class AuthController extends GetxController {
       String deviceOs = 'Unknown';
 
       try {
-        deviceName = Platform.localHostname;
-        if (Platform.isAndroid) {
-          deviceOs = 'Android';
-        } else if (Platform.isIOS) {
+        if (Platform.isIOS) {
           deviceOs = 'iOS';
-        } else if (Platform.isWindows) {
-          deviceOs = 'Windows';
-        } else if (Platform.isMacOS) {
-          deviceOs = 'macOS';
-        } else if (Platform.isLinux) {
-          deviceOs = 'Linux';
+          deviceName = 'iPhone';
+        } else if (Platform.isAndroid) {
+          deviceOs = 'Android';
+          deviceName = 'Android Device';
+        } else {
+          deviceOs = Platform.operatingSystem;
+          deviceName = Platform.localHostname;
         }
       } catch (_) {
-        deviceName = 'Web Client';
-        deviceOs = 'Web';
+        deviceName = 'Mobile App';
+        deviceOs = 'Mobile';
       }
 
       String? fcmToken;
       try {
+        debugPrint('[AUTH_CONTROLLER] Requesting FCM token (timeout 2s)...');
         fcmToken = await PushNotificationService().getFcmToken().timeout(const Duration(seconds: 2));
-      } catch (_) {}
+        debugPrint('[AUTH_CONTROLLER] FCM Token obtained: $fcmToken');
+      } catch (e) {
+        debugPrint('[AUTH_CONTROLLER] FCM Token fetch timed out or failed (non-fatal): $e');
+      }
 
       final request = OtpVerifyRequestModel(
         whatsappNumber: whatsappNumber,
@@ -195,13 +196,13 @@ class AuthController extends GetxController {
         fcmToken: fcmToken,
       );
 
-      debugPrint('--- OTP Verification Request Sent ---');
-      debugPrint('Request Body: ${jsonEncode(request.toJson())}');
+      debugPrint('--- OTP Verification Initiated ---');
+      debugPrint('Payload: ${jsonEncode(request.toJson())}');
 
       final response = await _authService.verifyOtp(request);
 
       debugPrint('--- OTP Verification Response ---');
-      debugPrint('Response Status: ${response.success}');
+      debugPrint('Response Success: ${response.success}');
       debugPrint('Response Message: ${response.message}');
       if (response.data != null) {
         debugPrint('Token: ${response.data!.token}');
@@ -253,6 +254,7 @@ class AuthController extends GetxController {
         );
       }
     } catch (e) {
+      debugPrint('[AUTH_CONTROLLER: VERIFY_OTP ERROR] $e');
       App.showSnackBar(
         title: 'Error',
         message: e.toString().replaceAll('Exception: ', ''),

@@ -235,10 +235,14 @@ class AuthController extends GetxController {
       debugPrint('---------------------------------');
 
       if (response.success) {
-        final extractedToken = response.data?.token ?? '';
-        if (extractedToken.isNotEmpty) {
-          authToken = extractedToken;
-          await TokenManager.saveToken(extractedToken);
+        String extractedToken = response.data?.token ?? '';
+        debugPrint('[AUTH_CONTROLLER] Response success=true. Extracted Token: "$extractedToken"');
+
+        if (extractedToken.trim().isNotEmpty) {
+          authToken = extractedToken.trim();
+          final saveSuccess = await TokenManager.saveToken(extractedToken.trim());
+          debugPrint('[AUTH_CONTROLLER] Save Token to Storage Result: $saveSuccess');
+
           int? schoolId = response.data?.gatekeeper?.schoolId;
           int? gatekeeperId = response.data?.gatekeeper?.id;
           try {
@@ -247,6 +251,14 @@ class AuthController extends GetxController {
           } catch (pushErr) {
             debugPrint('[AUTH_CONTROLLER] Push notification registration skipped/failed: $pushErr');
           }
+        } else {
+          debugPrint('[AUTH_CONTROLLER ERROR] Token is empty in response! Cannot preserve session.');
+          App.showSnackBar(
+            title: 'Authentication Error',
+            message: 'Auth token missing from server. Please try logging in again.',
+            isError: true,
+          );
+          return;
         }
 
         // Clear any old controllers to ensure fresh data for the newly logged-in user

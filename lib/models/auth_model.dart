@@ -204,6 +204,37 @@ class OtpVerifyResponseModel {
     this.data,
   });
 
+  static String extractTokenFromJson(Map<String, dynamic> json) {
+    if (json['token'] != null && json['token'].toString().trim().isNotEmpty) {
+      return json['token'].toString().trim();
+    }
+    if (json['access_token'] != null && json['access_token'].toString().trim().isNotEmpty) {
+      return json['access_token'].toString().trim();
+    }
+    if (json['bearer_token'] != null && json['bearer_token'].toString().trim().isNotEmpty) {
+      return json['bearer_token'].toString().trim();
+    }
+
+    if (json['data'] != null) {
+      final data = json['data'];
+      if (data is String && data.trim().isNotEmpty) {
+        return data.trim();
+      }
+      if (data is Map<String, dynamic>) {
+        if (data['token'] != null && data['token'].toString().trim().isNotEmpty) {
+          return data['token'].toString().trim();
+        }
+        if (data['access_token'] != null && data['access_token'].toString().trim().isNotEmpty) {
+          return data['access_token'].toString().trim();
+        }
+        if (data['bearer_token'] != null && data['bearer_token'].toString().trim().isNotEmpty) {
+          return data['bearer_token'].toString().trim();
+        }
+      }
+    }
+    return '';
+  }
+
   factory OtpVerifyResponseModel.fromJson(Map<String, dynamic> json) {
     bool isSuccess = json['success'] == true ||
         json['status'] == true ||

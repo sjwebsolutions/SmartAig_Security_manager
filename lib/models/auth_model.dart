@@ -158,16 +158,16 @@ class AuthData {
 
   factory AuthData.fromJson(Map<String, dynamic> json, [Map<String, dynamic>? rootJson]) {
     Map<String, dynamic>? gkMap;
-    if (json['gatekeeper'] is Map<String, dynamic>) {
-      gkMap = json['gatekeeper'] as Map<String, dynamic>;
-    } else if (json['user'] is Map<String, dynamic>) {
-      gkMap = json['user'] as Map<String, dynamic>;
-    } else if (json['gate_keeper'] is Map<String, dynamic>) {
-      gkMap = json['gate_keeper'] as Map<String, dynamic>;
-    } else if (rootJson != null && rootJson['gatekeeper'] is Map<String, dynamic>) {
-      gkMap = rootJson['gatekeeper'] as Map<String, dynamic>;
-    } else if (rootJson != null && rootJson['user'] is Map<String, dynamic>) {
-      gkMap = rootJson['user'] as Map<String, dynamic>;
+    if (json['gatekeeper'] is Map) {
+      gkMap = Map<String, dynamic>.from(json['gatekeeper'] as Map);
+    } else if (json['user'] is Map) {
+      gkMap = Map<String, dynamic>.from(json['user'] as Map);
+    } else if (json['gate_keeper'] is Map) {
+      gkMap = Map<String, dynamic>.from(json['gate_keeper'] as Map);
+    } else if (rootJson != null && rootJson['gatekeeper'] is Map) {
+      gkMap = Map<String, dynamic>.from(rootJson['gatekeeper'] as Map);
+    } else if (rootJson != null && rootJson['user'] is Map) {
+      gkMap = Map<String, dynamic>.from(rootJson['user'] as Map);
     }
 
     String tok = json['token']?.toString() ??
@@ -178,6 +178,14 @@ class AuthData {
         rootJson?['bearer_token']?.toString() ??
         '';
 
+    if (tok.trim().isEmpty && rootJson != null && rootJson['data'] is Map) {
+      final d = Map<String, dynamic>.from(rootJson['data'] as Map);
+      tok = d['token']?.toString() ??
+          d['access_token']?.toString() ??
+          d['bearer_token']?.toString() ??
+          '';
+    }
+
     String session = json['active_session']?.toString() ??
         json['session']?.toString() ??
         json['academic_session']?.toString() ??
@@ -186,7 +194,7 @@ class AuthData {
         '';
 
     return AuthData(
-      token: tok,
+      token: tok.trim(),
       activeSession: session,
       gatekeeper: gkMap != null ? GatekeeperInfo.fromJson(gkMap) : null,
     );
@@ -220,15 +228,16 @@ class OtpVerifyResponseModel {
       if (data is String && data.trim().isNotEmpty) {
         return data.trim();
       }
-      if (data is Map<String, dynamic>) {
-        if (data['token'] != null && data['token'].toString().trim().isNotEmpty) {
-          return data['token'].toString().trim();
+      if (data is Map) {
+        final d = Map<String, dynamic>.from(data);
+        if (d['token'] != null && d['token'].toString().trim().isNotEmpty) {
+          return d['token'].toString().trim();
         }
-        if (data['access_token'] != null && data['access_token'].toString().trim().isNotEmpty) {
-          return data['access_token'].toString().trim();
+        if (d['access_token'] != null && d['access_token'].toString().trim().isNotEmpty) {
+          return d['access_token'].toString().trim();
         }
-        if (data['bearer_token'] != null && data['bearer_token'].toString().trim().isNotEmpty) {
-          return data['bearer_token'].toString().trim();
+        if (d['bearer_token'] != null && d['bearer_token'].toString().trim().isNotEmpty) {
+          return d['bearer_token'].toString().trim();
         }
       }
     }
@@ -242,8 +251,9 @@ class OtpVerifyResponseModel {
         json['status']?.toString().toLowerCase() == 'true';
 
     AuthData? authData;
-    if (json['data'] is Map<String, dynamic>) {
-      authData = AuthData.fromJson(json['data'] as Map<String, dynamic>, json);
+    if (json['data'] is Map) {
+      final dataMap = Map<String, dynamic>.from(json['data'] as Map);
+      authData = AuthData.fromJson(dataMap, json);
     } else {
       authData = AuthData.fromJson(json);
     }

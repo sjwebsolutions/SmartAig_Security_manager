@@ -66,7 +66,11 @@ class TokenManager {
   static Future<String?> getToken() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.reload(); // Reload from native storage on iOS/Android
+      try {
+        await prefs.reload();
+      } catch (reloadError) {
+        debugPrint('[TokenManager] prefs.reload() notice: $reloadError');
+      }
       final token = prefs.getString(_tokenKey);
       debugPrint('[TokenManager] Retrieved token from storage: "$token"');
       return token;

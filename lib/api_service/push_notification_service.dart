@@ -62,10 +62,23 @@ class PushNotificationService {
     return false;
   }
 
-  Future<void> initialize() async {
+  Future<bool> _isFirebaseAvailable() async {
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp();
+      }
+      return Firebase.apps.isNotEmpty;
+    } catch (e) {
+      debugPrint('[PushNotificationService] Firebase init check failed: $e');
+      return false;
+    }
+  }
+
+  Future<void> initialize() async {
+    try {
+      if (!await _isFirebaseAvailable()) {
+        debugPrint('[PushNotificationService] Skipped initialization: Firebase is not initialized.');
+        return;
       }
 
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
@@ -132,9 +145,7 @@ class PushNotificationService {
 
   Future<String?> getFcmToken() async {
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp();
-      }
+      if (!await _isFirebaseAvailable()) return null;
       return await _fcm.getToken();
     } catch (e) {
       debugPrint('Error getting FCM token: $e');
@@ -144,9 +155,7 @@ class PushNotificationService {
 
   Future<void> subscribeToTopics(int? schoolId, int? gatekeeperId) async {
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp();
-      }
+      if (!await _isFirebaseAvailable()) return;
 
       // Unsubscribe from duplicate broadcast topics so FCM delivers ONLY 1 direct message
       await _fcm.unsubscribeFromTopic('all');

@@ -230,8 +230,12 @@ class AuthController extends GetxController {
           await TokenManager.saveToken(extractedToken);
           int? schoolId = response.data?.gatekeeper?.schoolId;
           int? gatekeeperId = response.data?.gatekeeper?.id;
-          PushNotificationService().subscribeToTopics(schoolId, gatekeeperId);
-          PushNotificationService().updateFcmToken();
+          try {
+            await PushNotificationService().subscribeToTopics(schoolId, gatekeeperId);
+            await PushNotificationService().updateFcmToken();
+          } catch (pushErr) {
+            debugPrint('[AUTH_CONTROLLER] Push notification registration skipped/failed: $pushErr');
+          }
         }
 
         // Clear any old controllers to ensure fresh data for the newly logged-in user

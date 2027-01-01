@@ -14,6 +14,10 @@ class OtpRequestModel {
   Map<String, dynamic> toJson() {
     return {
       'whatsapp_number': whatsappNumber,
+      'phone_number': whatsappNumber,
+      'mobile_number': whatsappNumber,
+      'mobile': whatsappNumber,
+      'phone': whatsappNumber,
       'device_uuid': deviceUuid,
       'device_name': deviceName,
       'device_os': deviceOs,
@@ -31,9 +35,13 @@ class OtpResponseModel {
   });
 
   factory OtpResponseModel.fromJson(Map<String, dynamic> json) {
+    bool isSuccess = json['success'] == true ||
+        json['status'] == true ||
+        json['success']?.toString().toLowerCase() == 'true' ||
+        json['status']?.toString().toLowerCase() == 'true';
     return OtpResponseModel(
-      success: json['success'] ?? false,
-      message: json['message'] ?? '',
+      success: isSuccess,
+      message: json['message']?.toString() ?? '',
     );
   }
 }
@@ -58,7 +66,13 @@ class OtpVerifyRequestModel {
   Map<String, dynamic> toJson() {
     return {
       'whatsapp_number': whatsappNumber,
+      'phone_number': whatsappNumber,
+      'mobile_number': whatsappNumber,
+      'mobile': whatsappNumber,
+      'phone': whatsappNumber,
       'otp_code': otpCode,
+      'otp': otpCode,
+      'code': otpCode,
       'device_uuid': deviceUuid,
       'device_name': deviceName,
       'device_os': deviceOs,
@@ -103,20 +117,29 @@ class GatekeeperInfo {
   });
 
   factory GatekeeperInfo.fromJson(Map<String, dynamic> json) {
+    int parseInt(dynamic val) {
+      if (val is int) return val;
+      if (val is double) return val.toInt();
+      return int.tryParse(val?.toString() ?? '0') ?? 0;
+    }
+
+    String img = json['image']?.toString() ?? json['avatar']?.toString() ?? json['thumbnail']?.toString() ?? '';
+    String thumb = json['thumbnail']?.toString() ?? json['image']?.toString() ?? json['avatar']?.toString() ?? '';
+
     return GatekeeperInfo(
-      id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? '0') ?? 0,
-      name: json['name']?.toString() ?? '',
-      staffType: json['staff_type']?.toString() ?? '',
+      id: parseInt(json['id']),
+      name: json['name']?.toString() ?? json['full_name']?.toString() ?? '',
+      staffType: json['staff_type']?.toString() ?? json['role']?.toString() ?? json['type']?.toString() ?? 'Security Manager',
       designation: json['designation']?.toString(),
-      whatsappNumber: json['whatsapp_number']?.toString() ?? '',
-      phone: json['phone']?.toString() ?? '',
+      whatsappNumber: json['whatsapp_number']?.toString() ?? json['whatsapp']?.toString() ?? '',
+      phone: json['phone']?.toString() ?? json['mobile']?.toString() ?? json['mobile_no']?.toString() ?? '',
       email: json['email']?.toString(),
-      schoolId: json['school_id'] is int ? json['school_id'] : int.tryParse(json['school_id']?.toString() ?? '0') ?? 0,
-      teacherUniqueId: json['teacher_unique_id']?.toString() ?? '',
+      schoolId: parseInt(json['school_id']),
+      teacherUniqueId: json['teacher_unique_id']?.toString() ?? json['unique_id']?.toString() ?? json['employee_id']?.toString() ?? '',
       gender: json['gender']?.toString() ?? '',
-      status: json['status']?.toString() ?? '',
-      image: json['image']?.toString() ?? '',
-      thumbnail: json['thumbnail']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'active',
+      image: img,
+      thumbnail: thumb,
       address: json['address']?.toString(),
     );
   }
@@ -134,12 +157,30 @@ class AuthData {
   });
 
   factory AuthData.fromJson(Map<String, dynamic> json) {
+    Map<String, dynamic>? gkMap;
+    if (json['gatekeeper'] is Map<String, dynamic>) {
+      gkMap = json['gatekeeper'] as Map<String, dynamic>;
+    } else if (json['user'] is Map<String, dynamic>) {
+      gkMap = json['user'] as Map<String, dynamic>;
+    } else if (json['gate_keeper'] is Map<String, dynamic>) {
+      gkMap = json['gate_keeper'] as Map<String, dynamic>;
+    }
+
+    String tok = json['token']?.toString() ??
+        json['access_token']?.toString() ??
+        json['bearer_token']?.toString() ??
+        '';
+
+    String session = json['active_session']?.toString() ??
+        json['session']?.toString() ??
+        json['academic_session']?.toString() ??
+        json['active_academic_session']?.toString() ??
+        '';
+
     return AuthData(
-      token: json['token'] ?? '',
-      activeSession: json['active_session'] ?? '',
-      gatekeeper: json['gatekeeper'] != null
-          ? GatekeeperInfo.fromJson(json['gatekeeper'])
-          : null,
+      token: tok,
+      activeSession: session,
+      gatekeeper: gkMap != null ? GatekeeperInfo.fromJson(gkMap) : null,
     );
   }
 }
@@ -156,11 +197,22 @@ class OtpVerifyResponseModel {
   });
 
   factory OtpVerifyResponseModel.fromJson(Map<String, dynamic> json) {
+    bool isSuccess = json['success'] == true ||
+        json['status'] == true ||
+        json['success']?.toString().toLowerCase() == 'true' ||
+        json['status']?.toString().toLowerCase() == 'true';
+
+    AuthData? authData;
+    if (json['data'] is Map<String, dynamic>) {
+      authData = AuthData.fromJson(json['data'] as Map<String, dynamic>);
+    } else if (json['token'] != null || json['access_token'] != null) {
+      authData = AuthData.fromJson(json);
+    }
+
     return OtpVerifyResponseModel(
-      success: json['success'] ?? false,
-      message: json['message'] ?? '',
-      data: json['data'] != null ? AuthData.fromJson(json['data']) : null,
+      success: isSuccess,
+      message: json['message']?.toString() ?? '',
+      data: authData,
     );
   }
 }
-

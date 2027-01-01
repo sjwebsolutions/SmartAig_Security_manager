@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:security_manager/view/screens/announcement_screen.dart';
+import 'package:security_manager/view/screens/banner_screen.dart';
 import 'package:security_manager/view/screens/event_entry_screen.dart';
 import 'package:security_manager/view/screens/event_screen.dart';
 import 'package:security_manager/view/screens/gate_pass_screen.dart';
 import 'package:security_manager/view/screens/student_attendance_screen.dart';
 import 'package:security_manager/view/screens/visitor_screen.dart';
+import 'package:security_manager/view_models/banner_controller.dart';
 import 'package:security_manager/view_models/event_entry_controller.dart';
 import 'package:security_manager/view_models/gate_pass_controller.dart';
 import 'package:security_manager/view_models/visitor_controller.dart';
@@ -129,6 +132,27 @@ class SecurityModulesWidget extends StatelessWidget {
                       },
                     );
                   }),
+                  Obx(() {
+                    final bannerController = Get.put(BannerController());
+                    final count = bannerController.totalBannerCount;
+                    return _buildModuleItem(
+                      title: 'Banners',
+                      icon: Icons.view_carousel_rounded,
+                      color: const Color(0xFFF59E0B),
+                      badgeCount: count,
+                      onTap: () {
+                        Get.to(() => const BannerScreen());
+                      },
+                    );
+                  }),
+                  _buildModuleItem(
+                    title: 'Announcement',
+                    icon: Icons.campaign_rounded,
+                    color: const Color(0xFF9333EA),
+                    onTap: () {
+                      Get.to(() => const AnnouncementScreen());
+                    },
+                  ),
                 ],
               );
             },

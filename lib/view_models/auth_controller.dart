@@ -6,6 +6,7 @@ import 'package:security_manager/api_service/auth_service.dart';
 import 'package:security_manager/api_service/push_notification_service.dart';
 import 'package:security_manager/models/auth_model.dart';
 import 'package:security_manager/utils.dart';
+import 'package:security_manager/view_models/dashboard_controller.dart';
 
 import '../view/screens/auth/verify_otp_screen.dart';
 import '../view/screens/main_screen.dart';
@@ -182,7 +183,7 @@ class AuthController extends GetxController {
 
       String? fcmToken;
       try {
-        fcmToken = await PushNotificationService().getFcmToken();
+        fcmToken = await PushNotificationService().getFcmToken().timeout(const Duration(seconds: 2));
       } catch (_) {}
 
       final request = OtpVerifyRequestModel(
@@ -222,23 +223,32 @@ class AuthController extends GetxController {
       debugPrint('---------------------------------');
 
       if (response.success) {
-        authToken = response.data?.token ?? '';
-        if (authToken.isNotEmpty) {
-          await TokenManager.saveToken(authToken);
+        final extractedToken = response.data?.token ?? '';
+        if (extractedToken.isNotEmpty) {
+          authToken = extractedToken;
+          await TokenManager.saveToken(extractedToken);
           int? schoolId = response.data?.gatekeeper?.schoolId;
           int? gatekeeperId = response.data?.gatekeeper?.id;
           PushNotificationService().subscribeToTopics(schoolId, gatekeeperId);
           PushNotificationService().updateFcmToken();
         }
+
+        // Clear any old controllers to ensure fresh data for the newly logged-in user
+        try {
+          if (Get.isRegistered<DashboardController>()) {
+            Get.find<DashboardController>().fetchDashboardData(isUserRefresh: true);
+          }
+        } catch (_) {}
+
         App.showSnackBar(
           title: 'Success',
-          message: response.message,
+          message: response.message.isNotEmpty ? response.message : 'Login successful.',
         );
         Get.offAll(() => const MainScreen());
       } else {
         App.showSnackBar(
           title: 'Error',
-          message: response.message,
+          message: response.message.isNotEmpty ? response.message : 'OTP Verification failed.',
           isError: true,
         );
       }

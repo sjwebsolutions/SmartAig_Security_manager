@@ -3,18 +3,24 @@ import 'package:get/get.dart';
 import 'package:security_manager/api_service/app_update_service.dart';
 import 'package:security_manager/models/dashboard_model.dart';
 import 'package:security_manager/utils.dart';
+import 'package:security_manager/view/screens/announcement_screen.dart';
 import 'package:security_manager/view/screens/auth/login_screen.dart';
+import 'package:security_manager/view/screens/banner_screen.dart';
 import 'package:security_manager/view/screens/event_entry_screen.dart';
 import 'package:security_manager/view/screens/event_screen.dart';
 import 'package:security_manager/view/screens/gate_pass_screen.dart';
 import 'package:security_manager/view/screens/notification_screen.dart';
 import 'package:security_manager/view/screens/setting_screen.dart';
 import 'package:security_manager/view/screens/visitor_screen.dart';
+import 'package:security_manager/view/widgets/announcement_preview_widget.dart';
 import 'package:security_manager/view/widgets/app_shimmer_loader.dart';
 import 'package:security_manager/view/widgets/attendance_widget.dart';
+import 'package:security_manager/view/widgets/banner_preview_widget.dart';
 import 'package:security_manager/view/widgets/live_telecast_widget.dart';
 import 'package:security_manager/view/widgets/security_modules_widget.dart';
+import 'package:security_manager/view_models/announcement_controller.dart';
 import 'package:security_manager/view_models/auth_controller.dart';
+import 'package:security_manager/view_models/banner_controller.dart';
 import 'package:security_manager/view_models/dashboard_controller.dart';
 import 'package:security_manager/view_models/event_entry_controller.dart';
 import 'package:security_manager/view_models/gate_pass_controller.dart';
@@ -57,6 +63,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         AppUpdateService.checkAndShowUpdateDialog(context);
+        final controller = Get.put(DashboardController());
+        if (controller.dashboardData.value == null) {
+          controller.fetchDashboardData();
+        }
+        final bannerController = Get.put(BannerController());
+        bannerController.fetchBanners();
+        final announcementController = Get.put(AnnouncementController());
+        announcementController.fetchAnnouncements();
       }
     });
   }
@@ -241,6 +255,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onRefresh: () async {
                 await controller.fetchDashboardData(isUserRefresh: true);
                 await notificationController.fetchNotifications(isRefresh: true);
+                if (Get.isRegistered<BannerController>()) {
+                  await Get.find<BannerController>().fetchBanners(isRefresh: true);
+                }
+                if (Get.isRegistered<AnnouncementController>()) {
+                  await Get.find<AnnouncementController>().fetchAnnouncements(isRefresh: true);
+                }
               },
               color: Colors.tealAccent.shade700,
               child: SingleChildScrollView(
@@ -249,6 +269,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Festival & Promo Banners Section (Top Card in Round Box)
+                    const BannerPreviewWidget(),
+
                     // Profile & School Card
                     Container(
                       width: double.infinity,
@@ -498,6 +521,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const AttendanceWidget(),
                     const SizedBox(height: 10),
 
+                    // Announcements Preview Card (Below Attendance Card)
+                    const AnnouncementPreviewWidget(),
+
                     // Security Modules Widget
                     const SecurityModulesWidget(),
                   ],
@@ -704,6 +730,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         },
                       );
                     }),
+                    Obx(() {
+                      final bannerController = Get.put(BannerController());
+                      final count = bannerController.totalBannerCount;
+                      return _buildDrawerItem(
+                        icon: Icons.view_carousel_rounded,
+                        title: 'Banners',
+                        iconColor: const Color(0xFFF59E0B),
+                        textColor: const Color(0xFF0F172A),
+                        badgeCount: count,
+                        onTap: () {
+                          Navigator.pop(context);
+                          Get.to(() => const BannerScreen());
+                        },
+                      );
+                    }),
+                    _buildDrawerItem(
+                      icon: Icons.campaign_rounded,
+                      title: 'Announcements',
+                      iconColor: const Color(0xFF9333EA),
+                      textColor: const Color(0xFF0F172A),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Get.to(() => const AnnouncementScreen());
+                      },
+                    ),
                     _buildDrawerItem(
                       icon: Icons.notifications_rounded,
                       title: 'Notifications',

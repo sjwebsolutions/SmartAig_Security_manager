@@ -18,7 +18,6 @@ class VerifyOtpScreen extends StatefulWidget {
 }
 
 class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
-  // Sirf ek controller aur focus node keyboard flicker rokne ke liye
   final TextEditingController _otpController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
 
@@ -47,9 +46,10 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
   void initState() {
     super.initState();
     startTimer();
-    // Screen khulte hi focus aa jaye
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _focusNode.requestFocus();
+      if (mounted) {
+        _focusNode.requestFocus();
+      }
     });
   }
 
@@ -63,21 +63,25 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
   }
 
   void _verifyOtp() {
-    final otp = _otpController.text;
+    final otp = _otpController.text.trim();
     if (otp.length != 6) {
       App.showSnackBar(
         title: 'Invalid OTP',
-        message: 'Please enter the complete 6-digit OTP.',
+        message: 'Please enter the complete 6-digit OTP code.',
         isError: true,
       );
       return;
     }
 
-    final AuthController controller = Get.find<AuthController>();
+    final AuthController controller = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>()
+        : Get.put(AuthController());
+
+    if (controller.isLoading.value) return;
+
     controller.verifyOtp(widget.whatsappNumber, otp);
   }
 
-  // OTP Box UI
   Widget _buildOtpBox(int index) {
     String char = "";
     if (_otpController.text.length > index) {
@@ -89,13 +93,13 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4),
-      height: 54,
+      height: 56,
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isFocused ? const Color(0xFF16A34A) : const Color(0xFFCBD5E1),
-          width: isFocused ? 2 : 1,
+          color: isFocused ? const Color(0xFF16A34A) : (char.isNotEmpty ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1)),
+          width: isFocused ? 2 : (char.isNotEmpty ? 1.5 : 1),
         ),
       ),
       child: Center(
@@ -113,6 +117,10 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final AuthController authController = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>()
+        : Get.put(AuthController());
+
     return Scaffold(
       backgroundColor: App.screenBackgroundColor.first,
       resizeToAvoidBottomInset: true,
@@ -175,13 +183,13 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
                   child: Column(
                     children: [
-                      const SizedBox(height: 40),
+                      const SizedBox(height: 30),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(24),
@@ -196,6 +204,19 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                         ),
                         child: Column(
                           children: [
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDCFCE7),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.mark_email_read_rounded,
+                                color: Color(0xFF16A34A),
+                                size: 36,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
                             const Text(
                               'OTP Verification',
                               style: TextStyle(
@@ -205,7 +226,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                                 letterSpacing: 0.5,
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 8),
                             Text(
                               'Enter the 6-digit code sent to\n${widget.whatsappNumber}',
                               textAlign: TextAlign.center,
@@ -215,41 +236,112 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                                 height: 1.5,
                               ),
                             ),
-                            const SizedBox(height: 32),
+                            const SizedBox(height: 28),
 
-                            // Hidden TextField + Visual OTP Boxes
-                            Stack(
-                              children: [
-                                Opacity(
-                                  opacity: 0,
-                                  child: TextField(
-                                    controller: _otpController,
-                                    focusNode: _focusNode,
-                                    keyboardType: TextInputType.number,
-                                    maxLength: 6,
-                                    autofocus: true,
-                                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                    onChanged: (value) {
-                                      setState(() {});
-                                      if (value.length == 6) {
-                                        FocusScope.of(context).unfocus();
-                                        _verifyOtp();
-                                      }
-                                    },
-                                    decoration: const InputDecoration(counterText: ""),
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () => _focusNode.requestFocus(),
-                                  child: Row(
+                            // Interactive OTP Boxes with Stack Overlay
+                            SizedBox(
+                              height: 56,
+                              child: Stack(
+                                children: [
+                                  // Visual OTP boxes
+                                  Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
-                                    children: List.generate(6, (index) => Expanded(child: _buildOtpBox(index))),
+                                    children: List.generate(
+                                      6,
+                                      (index) => Expanded(child: _buildOtpBox(index)),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                  // Real Transparent TextField overlay for 100% reliable focus & paste
+                                  Positioned.fill(
+                                    child: TextField(
+                                      controller: _otpController,
+                                      focusNode: _focusNode,
+                                      keyboardType: TextInputType.number,
+                                      maxLength: 6,
+                                      autofocus: true,
+                                      showCursor: false,
+                                      enableInteractiveSelection: true,
+                                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                      style: const TextStyle(
+                                        color: Colors.transparent,
+                                        fontSize: 1,
+                                      ),
+                                      decoration: const InputDecoration(
+                                        counterText: "",
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        fillColor: Colors.transparent,
+                                        filled: true,
+                                      ),
+                                      onChanged: (value) {
+                                        setState(() {});
+                                        if (value.length == 6) {
+                                          FocusScope.of(context).unfocus();
+                                          _verifyOtp();
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
 
                             const SizedBox(height: 24),
+
+                            // VERIFY & CONTINUE BUTTON
+                            Obx(() {
+                              final isLoading = authController.isLoading.value;
+                              return SizedBox(
+                                width: double.infinity,
+                                height: 50,
+                                child: ElevatedButton(
+                                  onPressed: isLoading ? null : _verifyOtp,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF16A34A),
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    elevation: 2,
+                                  ),
+                                  child: isLoading
+                                      ? const Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                color: Colors.white,
+                                                strokeWidth: 2.5,
+                                              ),
+                                            ),
+                                            SizedBox(width: 12),
+                                            Text(
+                                              'Verifying OTP...',
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                      : const Text(
+                                          'VERIFY & CONTINUE',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
+                                ),
+                              );
+                            }),
+
+                            const SizedBox(height: 20),
+
+                            // Timer & Resend OTP
                             ValueListenableBuilder<int>(
                               valueListenable: _timerNotifier,
                               builder: (context, start, child) {
@@ -276,11 +368,12 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                                       ],
                                     ),
                                     if (start == 0) ...[
-                                      const SizedBox(height: 12),
+                                      const SizedBox(height: 8),
                                       TextButton(
                                         onPressed: () {
+                                          _otpController.clear();
                                           startTimer();
-                                          Get.find<AuthController>().sendOtp(navigate: false);
+                                          authController.sendOtp(navigate: false);
                                         },
                                         child: const Text(
                                           'Resend OTP',
@@ -296,18 +389,6 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                                 );
                               },
                             ),
-                            Obx(() {
-                              final AuthController controller = Get.find<AuthController>();
-                              if (controller.isLoading.value) {
-                                return const Center(
-                                  child: Padding(
-                                    padding: EdgeInsets.only(top: 20.0, bottom: 8.0),
-                                    child: CircularProgressIndicator(color: Color(0xFF16A34A)),
-                                  ),
-                                );
-                              }
-                              return const SizedBox.shrink();
-                            }),
                           ],
                         ),
                       ),

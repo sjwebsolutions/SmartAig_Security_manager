@@ -2,7 +2,7 @@ name: security_manager
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 2.0.11
+version: 1.0.6+18
 
 environment:
   sdk: ^3.11.5
@@ -29,6 +29,8 @@ dependencies:
   firebase_messaging: ^15.2.1
   flutter_local_notifications: ^18.0.1
   audioplayers: ^6.1.0
+  share_plus: ^13.0.0
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:
